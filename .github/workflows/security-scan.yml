@@ -53,6 +53,13 @@ jobs:
         with:
           sarif_file: ${{ runner.temp }}/osv-results/results.sarif
           category: osv-scanner
+      - name: Preserve SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: osv-sarif
+          path: ${{ runner.temp }}/osv-results/results.sarif
+          if-no-files-found: warn
   runtime-currency:
     runs-on: ubuntu-latest
     permissions:

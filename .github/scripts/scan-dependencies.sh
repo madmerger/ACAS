@@ -5,7 +5,8 @@ root=$(realpath "${1:-.}")
 results=$(realpath -m "${2:?Usage: scan-dependencies.sh ROOT RESULTS}")
 mkdir -p "$results"
 stage=$(mktemp -d)
-trap 'rm -rf "$stage"' EXIT
+config=$(mktemp)
+trap 'rm -rf "$stage"; rm -f "$config"' EXIT
 
 if [[ -f "$root/java/pom.xml" ]]; then
   (
@@ -29,10 +30,18 @@ if ! find "$stage" -type f \( -name bom.json -o -name 'requirements*.txt' \
   exit 0
 fi
 
+status=0
 docker run --rm \
   --volume "$stage:/workspace:ro" \
   --volume "$results:/results" \
+  --volume "$config:/trusted/osv-scanner.toml:ro" \
   --workdir /workspace \
   --entrypoint /root/osv-scanner \
   ghcr.io/google/osv-scanner-action:v2.7.1@sha256:3fa25659351c9a5527b30d73b6f3c2ee0bcac106d6220948211d87379d08f243 \
-  scan source --recursive --format=sarif --output-file=/results/results.sarif .
+  scan source --recursive --config=/trusted/osv-scanner.toml \
+  --format=sarif --output-file=/results/results.sarif . || status=$?
+
+if [[ -f "$results/results.sarif" ]]; then
+  python3 "$(dirname "$0")/normalize-sarif.py" "$results/results.sarif"
+fi
+exit "$status"

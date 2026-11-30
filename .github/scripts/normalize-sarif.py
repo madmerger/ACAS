@@ -1,0 +1,32 @@
+"""Map container artifact locations back to repository source paths."""
+
+import json
+from pathlib import Path
+import sys
+import tempfile
+
+
+def normalize(value):
+    if isinstance(value, dict):
+        location = value.get('artifactLocation', {})
+        uri = location.get('uri', '')
+        for prefix in ('file:///workspace/', '/workspace/'):
+            if uri.startswith(prefix):
+                uri = uri[len(prefix):]
+                location['uri'] = 'java/pom.xml' if uri == 'java/bom.json' else uri
+                location.pop('uriBaseId', None)
+                break
+        for child in value.values():
+            normalize(child)
+    elif isinstance(value, list):
+        for child in value:
+            normalize(child)
+
+
+if __name__ == '__main__':
+    path = Path(sys.argv[1])
+    data = json.loads(path.read_text())
+    normalize(data)
+    with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, delete=False) as output:
+        json.dump(data, output)
+    Path(output.name).replace(path)

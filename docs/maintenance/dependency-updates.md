@@ -22,9 +22,15 @@
   OSV が reactor 内の SNAPSHOT モジュールを外部レジストリから再解決する必要はない。
   oracle の requirements およびその他の依存ファイルは同じ走査・SARIF に含まれる。
   SBOM 生成失敗はそのまま失敗とし、不完全なソース走査で代用しない。
+  コンテナの絶対パスは SARIF 内でリポジトリ相対パスに正規化する。
+  生成した `java/bom.json` の検出位置は元の `java/pom.xml` に対応付ける。
+  ジョブで空の設定ファイルを生成し、読み取り専用マウントして `--config` に渡す。
+  PR 内の `osv-scanner.toml` にある IgnoredVulns 等の抑制設定は採用しない。
   対応する依存ファイルがまだない main では走査ジョブをスキップする。
   検出時は PR を含めジョブを失敗させ、失敗時も SHA 固定の CodeQL upload-sarif action で
   SARIF を Security → Code scanning にアップロードする。
+  Code scanning が拒否された場合もダウンロードできるよう、SHA 固定の upload-artifact action を
+  `always()` で実行して `osv-sarif` artifact を保存する（生成失敗でファイルがなければ警告）。
   Code scanning の利用設定が必要。fork PR では GitHub のトークン権限制限により
   SARIF アップロードが拒否されることがある。権限回避のための pull_request_target は使わない。
 - OSV は対応する manifest/lockfile の既知脆弱性検査であり、COBOL や Swift ソースの
