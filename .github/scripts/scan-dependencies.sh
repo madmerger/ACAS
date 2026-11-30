@@ -4,6 +4,7 @@ set -euo pipefail
 root=$(realpath "${1:-.}")
 results=$(realpath -m "${2:?Usage: scan-dependencies.sh ROOT RESULTS}")
 mkdir -p "$results"
+rm -f "$results/results.sarif"
 stage=$(mktemp -d)
 config=$(mktemp)
 trap 'rm -rf "$stage"; rm -f "$config"' EXIT

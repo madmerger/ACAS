@@ -19,7 +19,12 @@ class ScanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / 'source'
             root.mkdir()
-            result = self.run_scan(root, Path(directory) / 'results')
+            results = Path(directory) / 'results'
+            results.mkdir()
+            report = results / 'results.sarif'
+            report.write_text('stale report')
+            result = self.run_scan(root, results)
+            self.assertFalse(report.exists())
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('SKIP: no dependency sources present', result.stdout)
 
@@ -36,7 +41,12 @@ class ScanTests(unittest.TestCase):
                 '  *) echo UNEXPECTED_SBOM; exit 0;;\nesac\n',
             )
             wrapper.chmod(0o755)
-            result = self.run_scan(root, Path(directory) / 'results')
+            results = Path(directory) / 'results'
+            results.mkdir()
+            report = results / 'results.sarif'
+            report.write_text('stale report')
+            result = self.run_scan(root, results)
+            self.assertFalse(report.exists())
         self.assertEqual(result.returncode, 43, result.stderr)
         self.assertIn('RESOLUTION_FAILED', result.stdout)
         self.assertNotIn('UNEXPECTED_SBOM', result.stdout)
