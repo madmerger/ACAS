@@ -1,0 +1,72 @@
+name: Security and runtime maintenance
+
+on:
+  schedule:
+    - cron: '23 3 * * 1'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['java/**', 'ipad/**', 'tools/oracle/**', '.github/**']
+  push:
+    branches: [main]
+    paths: ['java/**', 'ipad/**', 'tools/oracle/**', '.github/**']
+
+permissions:
+  contents: read
+
+jobs:
+  scan-inputs:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      present: ${{ steps.sources.outputs.present }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: sources
+        name: Detect dependency sources (stacks may not be merged yet)
+        run: echo "present=${{ hashFiles('**/pom.xml', '**/requirements*.txt', '**/Package.resolved', '**/Package.swift', '**/package-lock.json', '**/yarn.lock', '**/poetry.lock', '**/uv.lock') != '' }}" >> "$GITHUB_OUTPUT"
+  vulnerabilities:
+    needs: scan-inputs
+    if: needs.scan-inputs.outputs.present == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java for aggregate SBOM
+        if: hashFiles('java/pom.xml') != ''
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Generate SBOM and scan dependencies
+        run: bash .github/scripts/scan-dependencies.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/osv-results"
+      - name: Upload SARIF
+        if: ${{ !cancelled() }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ runner.temp }}/osv-results/results.sarif
+          category: osv-scanner
+      - name: Preserve SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: osv-sarif
+          path: ${{ runner.temp }}/osv-results/results.sarif
+          if-no-files-found: warn
+  runtime-currency:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check runtime support
+        run: python3 .github/scripts/check-runtimes.py
