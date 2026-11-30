@@ -11,6 +11,7 @@ trap 'rm -rf "$stage"; rm -f "$config"' EXIT
 if [[ -f "$root/java/pom.xml" ]]; then
   (
     cd "$root/java"
+    ./mvnw -B -ntp -DskipTests install
     ./mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom \
       -DincludeTestScope=true -DoutputFormat=json -DoutputName=bom
   )

@@ -23,17 +23,23 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('SKIP: no dependency sources present', result.stdout)
 
-    def test_sbom_generation_failure_stops_scan(self):
+    def test_dependency_resolution_failure_stops_before_sbom(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / 'source'
             java = root / 'java'
             java.mkdir(parents=True)
             (java / 'pom.xml').touch()
             wrapper = java / 'mvnw'
-            wrapper.write_text('#!/bin/sh\nexit 43\n')
+            wrapper.write_text(
+                '#!/bin/sh\ncase "$*" in\n'
+                '  *install*) echo RESOLUTION_FAILED; exit 43;;\n'
+                '  *) echo UNEXPECTED_SBOM; exit 0;;\nesac\n',
+            )
             wrapper.chmod(0o755)
             result = self.run_scan(root, Path(directory) / 'results')
         self.assertEqual(result.returncode, 43, result.stderr)
+        self.assertIn('RESOLUTION_FAILED', result.stdout)
+        self.assertNotIn('UNEXPECTED_SBOM', result.stdout)
 
     def test_stage_contains_sbom_and_requirements_not_poms(self):
         with tempfile.TemporaryDirectory() as directory:

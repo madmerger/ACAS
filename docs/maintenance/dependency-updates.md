@@ -16,6 +16,8 @@
   タグと digest を手動で同時更新する。
   リポジトリは読み取り専用マウントし、SARIF は別の一時ディレクトリに保存する。
   Java がある場合は Java PR と同じ Temurin 21 を SHA 固定の setup-java で準備し、
+  `./mvnw -B -ntp -DskipTests install` で reactor 全体をビルド・ローカル配置する。
+  依存解決に失敗したら SBOM 生成前に終了する。兄弟 SNAPSHOT モジュールもローカルから解決できる。
   `./mvnw org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom` で
   全モジュールの集約 SBOM を生成する。test scope も含め、Maven が解決した推移依存を走査する。
   一時コピーから `pom.xml` と `target/` を除外し、集約 `bom.json` を追加して再帰走査するため、
