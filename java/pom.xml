@@ -27,6 +27,8 @@
   <properties>
     <java.version>21</java.version>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <!-- Override Boot 4.2.0 BOM (11.0.27) for Tomcat CVEs fixed in 11.0.29 -->
+    <tomcat.version>11.0.29</tomcat.version>
   </properties>
 
   <dependencyManagement>
