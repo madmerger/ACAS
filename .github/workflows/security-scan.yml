@@ -13,8 +13,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
-  actions: read
 
 jobs:
   scan-inputs:
@@ -33,13 +31,30 @@ jobs:
   vulnerabilities:
     needs: scan-inputs
     if: needs.scan-inputs.outputs.present == 'true'
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
-    with:
-      scan-args: |-
-        --recursive
-        ./
-      upload-sarif: true
-      fail-on-vuln: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Scan dependencies
+        run: |
+          mkdir -p "$RUNNER_TEMP/osv-results"
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/workspace:ro" \
+            --volume "$RUNNER_TEMP/osv-results:/results" \
+            --workdir /workspace \
+            --entrypoint /root/osv-scanner \
+            ghcr.io/google/osv-scanner-action:v2.7.1@sha256:3fa25659351c9a5527b30d73b6f3c2ee0bcac106d6220948211d87379d08f243 \
+            scan source --recursive --format=sarif --output-file=/results/results.sarif .
+      - name: Upload SARIF
+        if: ${{ !cancelled() }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: ${{ runner.temp }}/osv-results/results.sarif
+          category: osv-scanner
   runtime-currency:
     runs-on: ubuntu-latest
     permissions:
