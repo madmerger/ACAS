@@ -39,16 +39,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Scan dependencies
-        run: |
-          mkdir -p "$RUNNER_TEMP/osv-results"
-          docker run --rm \
-            --volume "$GITHUB_WORKSPACE:/workspace:ro" \
-            --volume "$RUNNER_TEMP/osv-results:/results" \
-            --workdir /workspace \
-            --entrypoint /root/osv-scanner \
-            ghcr.io/google/osv-scanner-action:v2.7.1@sha256:3fa25659351c9a5527b30d73b6f3c2ee0bcac106d6220948211d87379d08f243 \
-            scan source --recursive --format=sarif --output-file=/results/results.sarif .
+      - name: Set up Java for aggregate SBOM
+        if: hashFiles('java/pom.xml') != ''
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Generate SBOM and scan dependencies
+        run: bash .github/scripts/scan-dependencies.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/osv-results"
       - name: Upload SARIF
         if: ${{ !cancelled() }}
         uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

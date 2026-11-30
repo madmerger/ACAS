@@ -12,15 +12,23 @@
   `java/`、`ipad/`、`tools/oracle/`、`.github/` 変更時に実行する。
   OSV-Scanner v2.7.1 の公式イメージを digest 固定で Docker 実行し、全体を再帰走査する。
   バージョンを変更する際は `docker buildx imagetools inspect ghcr.io/google/osv-scanner-action:v2.7.1`
-  （タグは更新先に置換）で実際の digest を確認し、workflow のタグと digest を手動で同時更新する。
+  （タグは更新先に置換）で実際の digest を確認し、`.github/scripts/scan-dependencies.sh` の
+  タグと digest を手動で同時更新する。
   リポジトリは読み取り専用マウントし、SARIF は別の一時ディレクトリに保存する。
+  Java がある場合は Java PR と同じ Temurin 21 を SHA 固定の setup-java で準備し、
+  `./mvnw org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom` で
+  全モジュールの集約 SBOM を生成する。test scope も含め、Maven が解決した推移依存を走査する。
+  一時コピーから `pom.xml` と `target/` を除外し、集約 `bom.json` を追加して再帰走査するため、
+  OSV が reactor 内の SNAPSHOT モジュールを外部レジストリから再解決する必要はない。
+  oracle の requirements およびその他の依存ファイルは同じ走査・SARIF に含まれる。
+  SBOM 生成失敗はそのまま失敗とし、不完全なソース走査で代用しない。
   対応する依存ファイルがまだない main では走査ジョブをスキップする。
   検出時は PR を含めジョブを失敗させ、失敗時も SHA 固定の CodeQL upload-sarif action で
   SARIF を Security → Code scanning にアップロードする。
   Code scanning の利用設定が必要。fork PR では GitHub のトークン権限制限により
   SARIF アップロードが拒否されることがある。権限回避のための pull_request_target は使わない。
 - OSV は対応する manifest/lockfile の既知脆弱性検査であり、COBOL や Swift ソースの
-  SAST ではない。Maven の推移依存まで保証するものではないため、通常のビルド・テストも継続する。
+  SAST ではない。SBOM は宣言された依存関係の検査であり、通常のビルド・テストも継続する。
 - ランタイム検査は標準ライブラリだけで動く。
   Java workflow の JDK と POM の `maven.compiler.release` / `java.version`、
   oracle workflow の Python、iPad workflow / project.yml の Xcode と iOS deployment target を
@@ -38,5 +46,5 @@ actionlint .github/workflows/security-scan.yml
 check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml
 python3 -m unittest discover -s .github/scripts -p 'test_*.py'
 python3 .github/scripts/check-runtimes.py --root .
-osv-scanner scan source --recursive .
+bash .github/scripts/scan-dependencies.sh . /path/outside/repository/osv-results
 ```
