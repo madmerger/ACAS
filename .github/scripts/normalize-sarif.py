@@ -17,6 +17,12 @@ def normalize(value):
                     location['uri'] = 'java/pom.xml' if uri == 'java/bom.json' else uri
                     location.pop('uriBaseId', None)
                     break
+        for key in ('text', 'markdown'):
+            if isinstance(value.get(key), str):
+                for source in ('sbom', 'lockfile'):
+                    value[key] = value[key].replace(
+                        f'{source}:/workspace/java/bom.json', f'{source}:java/pom.xml',
+                    ).replace(f'{source}:/workspace/', f'{source}:')
         for child in value.values():
             normalize(child)
     elif isinstance(value, list):

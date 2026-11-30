@@ -27,6 +27,13 @@ class NormalizeTests(unittest.TestCase):
         sarif.normalize(data)
         self.assertEqual(data, {'runs': []})
 
+    def test_embedded_source_references(self):
+        data = {'help': {'markdown': '| sbom:/workspace/java/bom.json |',
+                         'text': 'lockfile:/workspace/tools/oracle/requirements.txt'}}
+        sarif.normalize(data)
+        self.assertEqual(data['help']['markdown'], '| sbom:java/pom.xml |')
+        self.assertEqual(data['help']['text'], 'lockfile:tools/oracle/requirements.txt')
+
     def test_run_artifact_table(self):
         data = {'runs': [{'artifacts': [
             {'location': {'uri': 'file:///workspace/java/bom.json', 'uriBaseId': 'old'}},
