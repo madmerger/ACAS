@@ -26,3 +26,17 @@ class NormalizeTests(unittest.TestCase):
         data = {'runs': []}
         sarif.normalize(data)
         self.assertEqual(data, {'runs': []})
+
+    def test_run_artifact_table(self):
+        data = {'runs': [{'artifacts': [
+            {'location': {'uri': 'file:///workspace/java/bom.json', 'uriBaseId': 'old'}},
+            {'location': {'uri': '/workspace/tools/oracle/requirements.txt'}},
+            {'location': {'uri': 'https://example.com/schema.json'}},
+        ]}]}
+        sarif.normalize(data)
+        locations = [artifact['location'] for artifact in data['runs'][0]['artifacts']]
+        self.assertEqual(locations, [
+            {'uri': 'java/pom.xml'},
+            {'uri': 'tools/oracle/requirements.txt'},
+            {'uri': 'https://example.com/schema.json'},
+        ])

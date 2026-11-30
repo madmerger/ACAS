@@ -8,14 +8,15 @@ import tempfile
 
 def normalize(value):
     if isinstance(value, dict):
-        location = value.get('artifactLocation', {})
-        uri = location.get('uri', '')
-        for prefix in ('file:///workspace/', '/workspace/'):
-            if uri.startswith(prefix):
-                uri = uri[len(prefix):]
-                location['uri'] = 'java/pom.xml' if uri == 'java/bom.json' else uri
-                location.pop('uriBaseId', None)
-                break
+        for key in ('artifactLocation', 'location'):
+            location = value.get(key, {})
+            uri = location.get('uri', '')
+            for prefix in ('file:///workspace/', '/workspace/'):
+                if uri.startswith(prefix):
+                    uri = uri[len(prefix):]
+                    location['uri'] = 'java/pom.xml' if uri == 'java/bom.json' else uri
+                    location.pop('uriBaseId', None)
+                    break
         for child in value.values():
             normalize(child)
     elif isinstance(value, list):
