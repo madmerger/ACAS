@@ -10,7 +10,7 @@
   自動マージは設定しない。**すべての PR は Akira がレビューし、マージする。**
 - `security-scan.yml` は毎週月曜 03:23 UTC、手動実行、および main 宛 PR / main push の
   `java/`、`ipad/`、`tools/oracle/`、`.github/` 変更時に実行する。
-  OSV-Scanner v2.3.3 の公式再利用 workflow を SHA 固定で使用し、全体を再帰走査する。
+  OSV-Scanner v2.7.1 の公式再利用 workflow を SHA 固定で使用し、全体を再帰走査する。
   対応する依存ファイルがまだない main では走査ジョブをスキップする。
   検出時は PR を含めジョブを失敗させ、SARIF を Security → Code scanning と artifact に出力する。
   Code scanning の利用設定が必要。fork PR では GitHub のトークン権限制限により
