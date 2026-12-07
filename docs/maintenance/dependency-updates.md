@@ -41,6 +41,9 @@
   Java workflow の JDK と POM の `maven.compiler.release` / `java.version`、
   oracle workflow の Python、iPad workflow / project.yml の Xcode と iOS deployment target を
   endoflife.date と比較する。JDK は Temurin のサポート期間を使う。
+  Xcode は endoflife.date に製品がないため Xcode Releases (`https://xcodereleases.com/data.json`)
+  を使い、新しい安定版 major があれば警告する。beta / RC / 将来のリリースは除外する。
+  同データにはサポート終了日がないため、古さだけで EOL と判定して失敗させない。
   EOL は失敗、新しい Java LTS（Python / Apple は新しいサポート中の系列）は警告。
   リリース予定の系列は除外する。`latest-stable` は追従設定として表示する。
   Apple の最低 deployment target は CI の実行 OS ではないため、警告・失敗は更新検討の材料とする。

@@ -15,6 +15,38 @@ spec.loader.exec_module(runtimes)
 
 
 class RuntimeTests(unittest.TestCase):
+    def test_xcode_new_major_but_no_inferred_eol(self):
+        releases = [
+            dict(version=dict(number='16.4', release={'release': True}),
+                 date=dict(year=2025, month=5, day=27)),
+            dict(version=dict(number='26.1', release={'release': True}),
+                 date=dict(year=2025, month=11, day=1)),
+            dict(version=dict(number='27.0', release={'beta': 1}),
+                 date=dict(year=2025, month=11, day=1)),
+            dict(version=dict(number='28.0', release={'release': True}),
+                 date=dict(year=2030, month=1, day=1)),
+        ]
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertFalse(runtimes.assess_xcode('16.4', releases, '2026-01-01'))
+            self.assertFalse(runtimes.assess_xcode('26.1', releases, '2026-01-01'))
+        self.assertIn('newer major release 26.1', output.getvalue())
+        self.assertEqual(output.getvalue().count('::warning::'), 1)
+        self.assertNotIn('::error::', output.getvalue())
+
+    def test_xcode_empty_data_warns(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            self.assertFalse(runtimes.assess_xcode('16.4', [], '2026-01-01'))
+        self.assertIn('no stable release data', output.getvalue())
+
+    def test_xcode_source_and_unreachable_warning(self):
+        with patch('sys.argv', ['check-runtimes.py']), patch.object(
+            runtimes, 'declarations', return_value=[('xcode', '16.4')],
+        ), patch.object(runtimes.urllib.request, 'urlopen', side_effect=OSError('offline')) as fetch:
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(runtimes.main(), 0)
+        fetch.assert_called_once_with('https://xcodereleases.com/data.json', timeout=20)
+        self.assertIn('lifecycle data unavailable: offline', output.getvalue())
+
     def test_supported_and_newer_lts(self):
         releases = [
             dict(cycle='21', releaseDate='2023-09-19', eol='2029-12-31', lts=True),

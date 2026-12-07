@@ -76,6 +76,22 @@ def assess(product, pin, releases, today):
     return False
 
 
+def assess_xcode(pin, releases, today):
+    stable = [r['version']['number'] for r in releases
+              if r['version']['release'].get('release') is True
+              and dt.date(**r['date']).isoformat() <= today]
+    if not stable:
+        print('::warning::xcode: no stable release data available')
+        return False
+    if not any(version(v)[:len(version(pin))] == version(pin) for v in stable):
+        print(f'::warning::xcode {pin}: not found in stable release data')
+    latest = max(stable, key=version)
+    print(f'INFO xcode {pin}: latest stable {latest}; source provides no end-of-support dates')
+    if version(latest)[0] > version(pin)[0]:
+        print(f'::warning::xcode {pin}: newer major release {latest} available')
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('.'))
@@ -91,15 +107,21 @@ def main():
             continue
         if product not in cache:
             try:
+                url = ('https://xcodereleases.com/data.json' if product == 'xcode'
+                       else f'https://endoflife.date/api/{product}.json')
                 with urllib.request.urlopen(
-                    f'https://endoflife.date/api/{product}.json', timeout=20,
+                    url, timeout=20,
                 ) as response:
                     cache[product] = json.load(response)
             except (OSError, ValueError) as error:
                 print(f'::warning::{product}: lifecycle data unavailable: {error}')
                 cache[product] = None
         if cache[product] is not None:
-            failed |= assess(product, pin, cache[product], dt.date.today().isoformat())
+            today = dt.date.today().isoformat()
+            if product == 'xcode':
+                failed |= assess_xcode(pin, cache[product], today)
+            else:
+                failed |= assess(product, pin, cache[product], today)
     return int(failed)
 
 
