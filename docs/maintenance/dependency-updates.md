@@ -15,7 +15,9 @@
   （タグは更新先に置換）で実際の digest を確認し、`.github/scripts/scan-dependencies.sh` の
   タグと digest を手動で同時更新する。
   リポジトリは読み取り専用マウントし、SARIF は別の一時ディレクトリに保存する。
-  Java がある場合は Java PR と同じ Temurin 21 を SHA 固定の setup-java で準備し、
+  Java がある場合は POM の `maven.compiler.release`（優先）または `java.version` から
+  JDK を導出し、SHA 固定の setup-java で Temurin の最新パッチ (`check-latest: true`) を準備する。
+  POM 内のプロパティ参照にも対応し、解決不能な対象は失敗する。Java がなければ既定値 21 とし、setup はスキップする。
   `./mvnw -B -ntp -DskipTests install` で reactor 全体をビルド・ローカル配置する。
   依存解決に失敗したら SBOM 生成前に終了する。兄弟 SNAPSHOT モジュールもローカルから解決できる。
   `./mvnw org.cyclonedx:cyclonedx-maven-plugin:2.9.3:makeAggregateBom` で

@@ -39,12 +39,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Read reactor JDK target
+        id: jdk
+        run: echo "version=$(python3 .github/scripts/pom-jdk.py)" >> "$GITHUB_OUTPUT"
       - name: Set up Java for aggregate SBOM
         if: hashFiles('java/pom.xml') != ''
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: ${{ steps.jdk.outputs.version }}
           check-latest: true
       - name: Generate SBOM and scan dependencies
         run: bash .github/scripts/scan-dependencies.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/osv-results"
