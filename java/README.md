@@ -8,7 +8,7 @@ Java 21 / Spring Boot 4 port of ACAS, built alongside the COBOL sources. Nothing
 | `acas-isam` | Readers and writers for the legacy GnuCOBOL data files |
 | `acas-app` | Spring Boot application (web UI, `/api/v1`, actuator endpoints) |
 
-Migration plan: `docs/migration/java-ipad-pr-plan.md`.
+Migration plan: `docs/migration/java-ipad-pr-plan.md`, added by [PR #10](https://github.com/madmerger/ACAS/pull/10) (read it there until that PR merges).
 
 ## COBOL codecs
 
