@@ -10,8 +10,8 @@
   自動マージは設定しない。**すべての PR は Akira がレビューし、マージする。**
 - `security-scan.yml` は毎週月曜 03:23 UTC、手動実行、および main 宛 PR / main push の
   `java/`、`ipad/`、`tools/oracle/`、`.github/` 変更時に実行する。
-  OSV-Scanner v2.7.1 の公式イメージを digest 固定で Docker 実行し、全体を再帰走査する。
-  バージョンを変更する際は `docker buildx imagetools inspect ghcr.io/google/osv-scanner-action:v2.7.1`
+  OSV-Scanner v2.8.0 の公式イメージを digest 固定で Docker 実行し、全体を再帰走査する。
+  バージョンを変更する際は `docker buildx imagetools inspect ghcr.io/google/osv-scanner-action:v2.8.0`
   （タグは更新先に置換）で実際の digest を確認し、`.github/scripts/scan-dependencies.sh` の
   タグと digest を手動で同時更新する。
   リポジトリは読み取り専用マウントし、SARIF は別の一時ディレクトリに保存する。

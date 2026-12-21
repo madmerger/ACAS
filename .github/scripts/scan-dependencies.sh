@@ -39,7 +39,7 @@ docker run --rm \
   --volume "$config:/trusted/osv-scanner.toml:ro" \
   --workdir /workspace \
   --entrypoint /root/osv-scanner \
-  ghcr.io/google/osv-scanner-action:v2.7.1@sha256:3fa25659351c9a5527b30d73b6f3c2ee0bcac106d6220948211d87379d08f243 \
+  ghcr.io/google/osv-scanner-action:v2.8.0@sha256:eced84ac5c5c0556c38812adbeace2dce2d87ac0671b8732cd2b014465dd79f4 \
   scan source --recursive --config=/trusted/osv-scanner.toml \
   --format=sarif --output-file=/results/results.sarif . || status=$?
 
