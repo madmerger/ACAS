@@ -16,12 +16,16 @@ permissions:
 
 jobs:
   test:
-    runs-on: macos-15
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
           xcode-version: latest-stable
+      - name: Print Xcode and iPad SDK versions
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
       - name: Select an available iPad simulator
         run: |
           IPAD_UDID=$(xcrun simctl list devices available -j | python3 -c '
